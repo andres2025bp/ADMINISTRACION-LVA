@@ -1,0 +1,457 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Conteo de lavadas</title>
+<meta name="claude:search" content="Página para un autolavado donde los trabajadores registran cada vehículo lavado y ven gráficas de barras de lavadas por trabajador, por servicio y por tipo de vehículo, con filtro por período y por persona. Parecida a un tablero de conteo de producción o un registro de turno.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: tablero de taller en una sola columna angosta; placa amarilla con el total, formulario de registro, gráficas de barras horizontales. */
+:root{
+  --bg:#edf0f2; --surface:#ffffff; --surface2:#e2e8ec; --ink:#13222c;
+  --muted:#546773; --line:#cdd7dd; --accent:#0b7a90; --accent-ink:#ffffff;
+  --plate:#f6c400; --plate-ink:#161616; --bad:#b3261e; --ok:#1d6b3a;
+  --c1:#1d8fb3; --c2:#d99a14; --c3:#d4513f; --c4:#3f9a58; --c5:#7a63c4; --c6:#c0488f; --c7:#5c6f7a;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a21; --surface:#16252e; --surface2:#1f3440; --ink:#e8f0f4; --muted:#93a8b3; --line:#2b4352;
+    --accent:#3cc0dc; --accent-ink:#08222b; --bad:#ff8f84; --ok:#7fd49a;
+    --c1:#46b6d9; --c2:#f0b83a; --c3:#ef7a68; --c4:#66c17f; --c5:#a38ff0; --c6:#e27fba; --c7:#9fb2bd; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a21; --surface:#16252e; --surface2:#1f3440; --ink:#e8f0f4; --muted:#93a8b3; --line:#2b4352;
+  --accent:#3cc0dc; --accent-ink:#08222b; --bad:#ff8f84; --ok:#7fd49a;
+  --c1:#46b6d9; --c2:#f0b83a; --c3:#ef7a68; --c4:#66c17f; --c5:#a38ff0; --c6:#e27fba; --c7:#9fb2bd; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:60rem;margin:0 auto;padding-block:1.25rem 3rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:1.25rem}
+h1,h2{font-family:var(--display);font-weight:700;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:2.4rem}
+h2{font-size:1.5rem}
+.sub{color:var(--muted);margin:.25rem 0 0}
+.sub::first-letter{text-transform:uppercase}
+button,input,select{font:inherit;color:inherit}
+.views{display:flex;gap:1.5rem;margin-top:.9rem;border-bottom:2px solid var(--line)}
+.views button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:.4rem .1rem;font-family:var(--display);font-size:1.4rem;font-weight:700;color:var(--muted);cursor:pointer}
+.views button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.qn{border:1.5px solid var(--line);background:var(--bg);border-radius:6px;padding:.4rem .8rem;min-height:2.5rem;font-weight:600;cursor:pointer}
+.qn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.9rem}
+.tab{border:1.5px solid var(--line);background:var(--surface);border-radius:6px;padding:.45rem .9rem;cursor:pointer;font-weight:600;min-height:2.5rem}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.banner{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:.7rem .9rem;display:flex;flex-wrap:wrap;gap:.5rem .9rem;align-items:center;justify-content:space-between}
+.banner[hidden]{display:none}
+.banner p{margin:0;min-width:0;flex:1 1 16rem}
+.link{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;padding:.2rem 0}
+.summary{display:flex;flex-wrap:wrap;gap:1rem 1.75rem;align-items:center}
+.plate{background:var(--plate);color:var(--plate-ink);border:3px solid #161616;border-radius:8px;padding:.3rem 1.1rem .45rem;text-align:center;min-width:8.5rem}
+.plate b{display:block;font-family:var(--display);font-size:3.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.plate span{display:block;font-family:var(--display);font-weight:600;letter-spacing:.18em;font-size:.95rem;border-top:2px solid #161616;margin-top:.15rem;padding-top:.15rem}
+.stats{display:flex;flex-wrap:wrap;gap:.9rem 1.75rem;margin:0;flex:1 1 18rem}
+.stats div{min-width:8rem}
+.stats dt{color:var(--muted);font-size:.85rem;letter-spacing:.04em;text-transform:uppercase}
+.stats dd{margin:0;font-weight:600;font-size:1.1rem;overflow-wrap:anywhere}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.9rem;min-width:0}
+.panel[hidden]{display:none}
+.panel-head{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;justify-content:space-between}
+.note{color:var(--muted);margin:0;font-size:.9rem}
+form{display:flex;flex-direction:column;gap:.9rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.flabel{font-weight:600;margin-bottom:.4rem;padding:0;display:block}
+.field input[type=text],.sel{width:100%;max-width:24rem;min-height:2.75rem;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{position:relative;display:block}
+.chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;gap:.5rem;padding:.55rem .85rem;min-height:2.75rem;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600}
+.chip input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.dot{width:.75rem;height:.75rem;border-radius:50%;background:var(--dot);box-shadow:0 0 0 2px var(--surface);flex:none}
+.primary{align-self:flex-start;background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:.7rem 1.4rem;font-weight:700;font-size:1.05rem;cursor:pointer;min-height:2.9rem}
+.primary:disabled{opacity:.55;cursor:default}
+.msg{margin:0;min-height:1.4rem;font-weight:600}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--ok)}
+.seg-toggle{display:flex;gap:.35rem}
+.legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:0;padding:0;list-style:none;font-size:.9rem}
+.legend li{display:flex;align-items:center;gap:.4rem}
+.chart{display:flex;flex-direction:column;gap:.55rem;min-width:0}
+.row{display:grid;grid-template-columns:minmax(4.5rem,8.5rem) minmax(0,1fr) 2.6rem;gap:.6rem;align-items:center}
+.lbl{font-weight:500;line-height:1.15;overflow-wrap:anywhere}
+.track{height:1.6rem;background:var(--surface2);border-radius:4px;overflow:hidden;display:flex}
+.seg{height:100%;border-right:2px solid var(--surface);min-width:3px}
+.seg:last-child{border-right:0}
+.val{font-family:var(--display);font-weight:700;font-size:1.3rem;text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.25rem}
+.empty{margin:0;padding:1rem 0;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:30rem;font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .6rem;text-align:center;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:.9rem}
+th:first-child,td:first-child{text-align:left}
+tfoot td,.tot{font-weight:700}
+td.zero{color:var(--muted)}
+.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.recent li{display:flex;flex-wrap:wrap;gap:.2rem .9rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.recent li:last-child{border-bottom:0}
+.recent .who{font-weight:600;min-width:6rem}
+.recent .what{flex:1 1 12rem;min-width:0}
+.recent time{color:var(--muted);font-size:.9rem}
+.del{border:1.5px solid var(--line);background:var(--bg);border-radius:6px;padding:.3rem .65rem;cursor:pointer;font-size:.9rem}
+.del.sure{border-color:var(--bad);color:var(--bad);font-weight:600}
+@media (max-width:480px){h1{font-size:2.1rem}.row{grid-template-columns:minmax(4rem,6.5rem) minmax(0,1fr) 2.3rem}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Conteo de lavadas</h1>
+    <p class="sub" id="fecha"></p>
+    <nav class="views" id="views" aria-label="Secciones" hidden></nav>
+    <div class="tabs" id="tabs" role="group" aria-label="Período"></div>
+  </header>
+
+  <div class="banner" id="banner" hidden role="status"></div>
+
+  <section class="summary" aria-label="Resumen" id="summary" data-view="stats"></section>
+
+  <section class="panel" id="registro" aria-labelledby="h-reg" data-view="reg" hidden>
+    <div class="panel-head"><h2 id="h-reg">Registrar una lavada</h2><p class="note">Una lavada por vehículo.</p></div>
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <label class="flabel" for="nombre">Trabajador que lavó</label>
+        <div class="chips" id="quick-names" style="margin-bottom:.5rem"></div>
+        <input type="text" id="nombre" name="nombre" list="lista-nombres" maxlength="40" placeholder="Toca un nombre o escríbelo">
+        <datalist id="lista-nombres"></datalist>
+      </div>
+      <fieldset><legend>Servicio</legend><div class="chips" id="chips-svc"></div></fieldset>
+      <fieldset><legend>Tipo de vehículo</legend><div class="chips" id="chips-veh"></div></fieldset>
+      <button class="primary" type="submit" id="guardar">Registrar lavada</button>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="h-trab" data-view="stats">
+    <div class="panel-head">
+      <h2 id="h-trab">Lavadas por trabajador</h2>
+      <div class="seg-toggle" id="stack-toggle" role="group" aria-label="Dividir barras por"></div>
+    </div>
+    <ul class="legend" id="legend-trab"></ul>
+    <div class="chart" id="chart-trab" role="list"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-det" data-view="stats">
+    <div class="panel-head">
+      <h2 id="h-det">Detalle por servicio y vehículo</h2>
+      <div><label class="flabel" for="filtro" style="display:inline;margin-right:.5rem">Trabajador</label>
+      <select class="sel" id="filtro" style="width:auto;min-width:11rem"></select></div>
+    </div>
+    <div class="grid2">
+      <div><h3 style="margin:0 0 .6rem;font-size:1.05rem">Por servicio</h3><div class="chart" id="chart-svc" role="list"></div></div>
+      <div><h3 style="margin:0 0 .6rem;font-size:1.05rem">Por tipo de vehículo</h3><div class="chart" id="chart-veh" role="list"></div></div>
+    </div>
+    <div>
+      <h3 style="margin:0 0 .6rem;font-size:1.05rem">Servicio y vehículo juntos</h3>
+      <div class="tablewrap" id="matrix"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-rec" data-view="reg" hidden>
+    <div class="panel-head"><h2 id="h-rec">Últimos registros</h2><p class="note" id="rec-note"></p></div>
+    <ul class="recent" id="recent"></ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  // Listas editables: cambia nombres o agrega opciones aquí.
+  var SERVICES=[{id:'basico',n:'Lavado básico'},{id:'completo',n:'Lavado completo'},{id:'motor',n:'Lavado de motor'}];
+  var VEHICLES=[{id:'moto',n:'Moto'},{id:'carro',n:'Carro'},{id:'motocarro',n:'Motocarro'},{id:'camion',n:'Camión'},{id:'minicargador',n:'Minicargador'},{id:'volqueta',n:'Volqueta'},{id:'buseta',n:'Buseta'}];
+  var PERIODS=[{id:'hoy',n:'Hoy'},{id:'semana',n:'Últimos 7 días'},{id:'mes',n:'Este mes'},{id:'todo',n:'Todo'}];
+  var MAXDOCS=1000;
+  var S={view:'stats',period:'semana',worker:'',stack:'svc',entries:[],sample:false,sampleList:null,loading:true,stale:false,dbOff:false,canWrite:null,canEdit:false,col:null,unsub:null,timer:null,names:new Map(),confirmId:null,truncated:false};
+
+  function h(tag,props){
+    var e=document.createElement(tag),k,v,kids=Array.prototype.slice.call(arguments,2);
+    for(k in (props||{})){v=props[k];
+      if(k==='class')e.className=v;
+      else if(k.indexOf('on')===0)e.addEventListener(k.slice(2),v);
+      else if(v===true)e.setAttribute(k,'');
+      else if(v!==false&&v!=null)e.setAttribute(k,v);
+    }
+    kids.flat().forEach(function(c){if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(String(c)))});
+    return e;
+  }
+  function $(id){return document.getElementById(id)}
+  function norm(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+  function clean(s){return s.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,function(m){return m.toUpperCase()})}
+  function svcName(id){var x=SERVICES.find(function(s){return s.id===id});return x?x.n:id}
+  function vehName(id){var x=VEHICLES.find(function(s){return s.id===id});return x?x.n:id}
+  function cvar(i){return 'var(--c'+(i+1)+')'}
+  function periodStart(p){var d=new Date();d.setHours(0,0,0,0);if(p==='hoy')return d.getTime();if(p==='semana'){d.setDate(d.getDate()-6);return d.getTime()}if(p==='mes'){d.setDate(1);return d.getTime()}return 0}
+  function periodLabel(){return (PERIODS.find(function(p){return p.id===S.period})||{}).n}
+  function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+  /* ---------- datos de ejemplo (solo en pantalla, no se guardan) ---------- */
+  function makeSample(){
+    if(S.sampleList)return S.sampleList;
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    var people=[['Carlos',1.5],['Andrea',1.2],['Luis',1],['Marta',.7]];
+    var svcW=[.5,.38,.12],vehW=[.22,.4,.1,.1,.06,.06,.06];
+    function pick(w){var r=rnd(),a=0;for(var i=0;i<w.length;i++){a+=w[i];if(r<=a)return i}return w.length-1}
+    var out=[],now=Date.now(),i;
+    for(i=0;i<150;i++){
+      var pr=rnd()*4.4,acc=0,pi=0;
+      for(var j=0;j<people.length;j++){acc+=people[j][1];if(pr<=acc){pi=j;break}}
+      var day=Math.floor(rnd()*7),d=new Date(now);d.setDate(d.getDate()-day);d.setHours(8+Math.floor(rnd()*10),Math.floor(rnd()*60),0,0);
+      if(d.getTime()>now)d=new Date(now-Math.floor(rnd()*3600000));
+      out.push({id:'s'+i,worker:people[pi][0],service:SERVICES[pick(svcW)].id,vehicle:VEHICLES[pick(vehW)].id,ts:d.getTime()});
+    }
+    out.sort(function(a,b){return b.ts-a.ts});
+    S.sampleList=out;return out;
+  }
+
+  function view(){var st=periodStart(S.period);return (S.sample?makeSample():S.entries).filter(function(e){return e.ts>=st})}
+  function aggregate(list){
+    var W=new Map();
+    list.forEach(function(e){
+      var k=norm(e.worker),w=W.get(k);
+      if(!w){w={key:k,name:e.worker,total:0,svc:{},veh:{}};W.set(k,w)}
+      w.total++;w.svc[e.service]=(w.svc[e.service]||0)+1;w.veh[e.vehicle]=(w.veh[e.vehicle]||0)+1;
+    });
+    return Array.from(W.values()).sort(function(a,b){return b.total-a.total||a.name.localeCompare(b.name,'es')});
+  }
+  function countBy(list,field){var o={};list.forEach(function(e){o[e[field]]=(o[e[field]]||0)+1});return o}
+  function topOf(o,nameFn){var best=null,n=0;Object.keys(o).forEach(function(k){if(o[k]>n){n=o[k];best=k}});return best?nameFn(best)+' ('+n+')':'—'}
+
+  /* ---------- piezas de gráfica ---------- */
+  function barRow(label,parts,total,max){
+    var track=h('div',{class:'track'});
+    parts.forEach(function(p){
+      if(!p.v)return;
+      var s=h('span',{class:'seg',title:p.t+': '+p.v});
+      s.style.width=(p.v/max*100)+'%';s.style.background=p.c;track.append(s);
+    });
+    return h('div',{class:'row',role:'listitem','aria-label':label+': '+total},h('div',{class:'lbl',title:label},label),track,h('div',{class:'val'},total));
+  }
+  function empty(msg){return h('p',{class:'empty'},msg)}
+  function emptyMsg(){return S.loading&&!S.sample?'Cargando lavadas…':'Todavía no hay lavadas en este período.'}
+
+  /* ---------- render ---------- */
+  function renderTabs(){
+    var box=$('tabs');
+    if(!box.children.length){
+      PERIODS.forEach(function(p){box.append(h('button',{class:'tab',type:'button','data-p':p.id,onclick:function(){if(S.period===p.id)return;S.period=p.id;S.worker='';if(!S.sample)subscribe();render()}},p.n))});
+    }
+    Array.prototype.forEach.call(box.children,function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-p')===S.period))});
+    var st=$('stack-toggle');
+    if(!st.children.length){
+      [['svc','Por servicio'],['veh','Por vehículo']].forEach(function(o){st.append(h('button',{class:'tab',type:'button','data-s':o[0],onclick:function(){S.stack=o[0];render()}},o[1]))});
+    }
+    Array.prototype.forEach.call(st.children,function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-s')===S.stack))});
+  }
+
+  function renderBanner(){
+    var b=$('banner'),msgs=[];
+    b.replaceChildren();
+    if(S.sample){
+      b.append(h('p',null,'Estás viendo datos de ejemplo. No se guardan ni se mezclan con tus lavadas reales.'),h('button',{class:'link',type:'button',onclick:function(){S.sample=false;render()}},'Salir del ejemplo'));
+    }else if(S.dbOff){
+      b.append(h('p',null,'No se pudo abrir el registro compartido. Abre esta página desde tu cuenta de Claude para guardar lavadas.'),h('button',{class:'link',type:'button',onclick:function(){S.sample=true;render()}},'Ver con datos de ejemplo'));
+    }else if(S.stale){
+      b.append(h('p',null,'Todavía no hay conexión con el registro. Lo que ves puede estar desactualizado.'));
+    }else if(S.truncated){
+      b.append(h('p',null,'Se muestran las últimas '+MAXDOCS+' lavadas de este período. Elige un período más corto para ver todo el detalle.'));
+    }else if(!S.loading&&!S.entries.length){
+      b.append(h('p',null,(S.canEdit?'Aún no hay lavadas registradas. Agrega la primera en la pestaña Registro o mira cómo se verá con datos de ejemplo.':'Aún no hay lavadas registradas. Cuando el administrador registre la primera, aparecerá aquí.')),h('button',{class:'link',type:'button',onclick:function(){S.sample=true;render()}},'Ver ejemplo'));
+    }
+    b.hidden=!b.children.length;
+  }
+
+  function renderSummary(list,workers){
+    var box=$('summary');box.replaceChildren();
+    var plate=h('div',{class:'plate','aria-label':list.length+' lavadas'},h('b',null,list.length),h('span',null,'LAVADAS'));
+    var stats=h('dl',{class:'stats'},
+      h('div',null,h('dt',null,'Más lavadas'),h('dd',null,workers.length?workers[0].name+' ('+workers[0].total+')':'—')),
+      h('div',null,h('dt',null,'Servicio más pedido'),h('dd',null,topOf(countBy(list,'service'),svcName))),
+      h('div',null,h('dt',null,'Vehículo más frecuente'),h('dd',null,topOf(countBy(list,'vehicle'),vehName))));
+    box.append(plate,stats);
+  }
+
+  function renderWorkerChart(workers){
+    var box=$('chart-trab'),lg=$('legend-trab');
+    var dims=S.stack==='svc'?SERVICES:VEHICLES,field=S.stack==='svc'?'svc':'veh';
+    lg.replaceChildren();
+    dims.forEach(function(d,i){var dot=h('span',{class:'dot'});dot.style.setProperty('--dot',cvar(i));lg.append(h('li',null,dot,d.n))});
+    box.replaceChildren();
+    if(!workers.length){box.append(empty(emptyMsg()));return}
+    var max=Math.max.apply(null,workers.map(function(w){return w.total}))||1;
+    workers.forEach(function(w){
+      var parts=dims.map(function(d,i){return {v:w[field][d.id]||0,c:cvar(i),t:d.n}});
+      box.append(barRow(w.name,parts,w.total,max));
+    });
+  }
+
+  function syncFilter(workers){
+    var sel=$('filtro');
+    if(S.worker&&!workers.some(function(w){return w.key===S.worker}))S.worker='';
+    var sig=workers.map(function(w){return w.key+'|'+w.name}).join('~');
+    if(sel.getAttribute('data-sig')!==sig){
+      sel.replaceChildren(h('option',{value:''},'Todos'));
+      workers.slice().sort(function(a,b){return a.name.localeCompare(b.name,'es')}).forEach(function(w){sel.append(h('option',{value:w.key},w.name))});
+      sel.setAttribute('data-sig',sig);
+    }
+    sel.value=S.worker;
+  }
+
+  function renderBreakdown(list){
+    var cs=$('chart-svc'),cv=$('chart-veh');cs.replaceChildren();cv.replaceChildren();
+    if(!list.length){cs.append(empty(emptyMsg()));cv.append(empty(emptyMsg()));return}
+    var sc=countBy(list,'service'),vc=countBy(list,'vehicle');
+    var smax=Math.max.apply(null,SERVICES.map(function(s){return sc[s.id]||0}))||1;
+    var vmax=Math.max.apply(null,VEHICLES.map(function(s){return vc[s.id]||0}))||1;
+    SERVICES.forEach(function(s,i){var n=sc[s.id]||0;cs.append(barRow(s.n,[{v:n,c:cvar(i),t:s.n}],n,smax))});
+    VEHICLES.forEach(function(s){var n=vc[s.id]||0;cv.append(barRow(s.n,[{v:n,c:'var(--accent)',t:s.n}],n,vmax))});
+  }
+
+  function renderMatrix(list){
+    var box=$('matrix');box.replaceChildren();
+    if(!list.length){box.append(empty(emptyMsg()));return}
+    var m={},max=0,rowT={},colT={};
+    list.forEach(function(e){var k=e.vehicle+'|'+e.service;m[k]=(m[k]||0)+1;if(m[k]>max)max=m[k];rowT[e.vehicle]=(rowT[e.vehicle]||0)+1;colT[e.service]=(colT[e.service]||0)+1});
+    var head=h('tr',null,h('th',{scope:'col'},'Vehículo'),SERVICES.map(function(s){return h('th',{scope:'col'},s.n)}),h('th',{scope:'col'},'Total'));
+    var body=VEHICLES.map(function(v){
+      return h('tr',null,h('th',{scope:'row'},v.n),SERVICES.map(function(s){
+        var n=m[v.id+'|'+s.id]||0,td=h('td',{class:n?'':'zero'},n||'·');
+        if(n)td.style.background='color-mix(in srgb, var(--accent) '+Math.round(8+n/max*22)+'%, var(--surface))';
+        return td;
+      }),h('td',{class:'tot'},rowT[v.id]||0));
+    });
+    var foot=h('tr',null,h('th',{scope:'row'},'Total'),SERVICES.map(function(s){return h('td',null,colT[s.id]||0)}),h('td',null,list.length));
+    box.append(h('table',null,h('thead',null,head),h('tbody',null,body),h('tfoot',null,foot)));
+  }
+
+  function fmtTime(ts){
+    var d=new Date(ts),t=new Date();
+    var same=d.toDateString()===t.toDateString();
+    return same?d.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}):d.toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  }
+  function renderRecent(list){
+    var ul=$('recent');ul.replaceChildren();
+    $('rec-note').textContent=list.length?'Los '+Math.min(8,list.length)+' más recientes.':'';
+    if(!list.length){ul.append(h('li',null,empty(emptyMsg())));return}
+    list.slice(0,8).forEach(function(e){
+      var li=h('li',null,h('span',{class:'who'},e.worker),h('span',{class:'what'},svcName(e.service)+' · '+vehName(e.vehicle)),h('time',{datetime:new Date(e.ts).toISOString()},fmtTime(e.ts)));
+      if(S.canEdit&&!S.sample&&S.col){
+        var sure=S.confirmId===e.id;
+        li.append(h('button',{class:'del'+(sure?' sure':''),type:'button',onclick:function(){
+          if(S.confirmId!==e.id){S.confirmId=e.id;render();setTimeout(function(){if(S.confirmId===e.id){S.confirmId=null;render()}},3500);return}
+          S.confirmId=null;S.col.doc(e.id).delete().catch(function(){});
+        }},sure?'Confirmar':'Eliminar'));
+      }
+      ul.append(li);
+    });
+  }
+
+  function syncDatalist(workers){
+    workers.forEach(function(w){S.names.set(w.key,w.name)});
+    var dl=$('lista-nombres'),names=Array.from(S.names.values()).sort(function(a,b){return a.localeCompare(b,'es')});
+    var sig=names.join('~');
+    if(dl.getAttribute('data-sig')!==sig){
+      dl.replaceChildren.apply(dl,names.map(function(n){return h('option',{value:n})}));
+      var qn=$('quick-names');
+      qn.replaceChildren.apply(qn,names.map(function(n){return h('button',{class:'qn',type:'button',onclick:function(){$('nombre').value=n}},n)}));
+      dl.setAttribute('data-sig',sig);
+    }
+  }
+
+  function renderViews(){
+    var admin=!!S.canEdit&&!S.sample&&!S.dbOff,nav=$('views');
+    if(!admin)S.view='stats';
+    nav.hidden=!admin;
+    if(admin&&!nav.children.length){
+      [['stats','Estadísticas'],['reg','Registro']].forEach(function(o){nav.append(h('button',{type:'button','data-v':o[0],onclick:function(){S.view=o[0];render()}},o[1]))});
+    }
+    Array.prototype.forEach.call(nav.children,function(b){if(b.getAttribute('data-v')===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'),function(el){el.hidden=el.getAttribute('data-view')!==S.view});
+  }
+
+  function render(){
+    var list=view(),workers=aggregate(list);
+    renderTabs();renderBanner();
+    renderViews();
+    renderSummary(list,workers);
+    renderWorkerChart(workers);
+    syncFilter(workers);
+    var fl=S.worker?list.filter(function(e){return norm(e.worker)===S.worker}):list;
+    renderBreakdown(fl);renderMatrix(fl);renderRecent(list);syncDatalist(workers);
+  }
+
+  /* ---------- formulario ---------- */
+  function buildForm(){
+    SERVICES.forEach(function(s,i){
+      var dot=h('span',{class:'dot'});dot.style.setProperty('--dot',cvar(i));
+      $('chips-svc').append(h('label',{class:'chip'},h('input',{type:'radio',name:'svc',value:s.id,id:'svc-'+s.id}),h('span',null,dot,s.n)));
+    });
+    VEHICLES.forEach(function(v){
+      $('chips-veh').append(h('label',{class:'chip'},h('input',{type:'radio',name:'veh',value:v.id,id:'veh-'+v.id}),h('span',null,v.n)));
+    });
+    var saved=lsGet('conteo-lavadas.nombre');if(saved)$('nombre').value=saved;
+    $('filtro').addEventListener('change',function(ev){S.worker=ev.target.value;render()});
+    $('form').addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var msg=$('msg'),f=ev.target,raw=clean($('nombre').value),svc=f.elements.svc.value,veh=f.elements.veh.value;
+      msg.className='msg';
+      if(!raw||!svc||!veh){msg.className='msg err';msg.textContent=!raw?'Escribe tu nombre.':!svc?'Elige el servicio.':'Elige el tipo de vehículo.';return}
+      if(!S.col){msg.className='msg err';msg.textContent='No hay conexión con el registro.';return}
+      var name=S.names.get(norm(raw))||raw,btn=$('guardar');
+      btn.disabled=true;msg.textContent='Guardando…';
+      S.col.add({worker:name,service:svc,vehicle:veh,ts:Date.now()}).then(function(){
+        lsSet('conteo-lavadas.nombre',name);
+        msg.className='msg ok';msg.textContent='Registrada: '+name+' · '+svcName(svc)+' · '+vehName(veh);
+        setTimeout(function(){if(msg.classList.contains('ok'))msg.textContent=''},5000);
+      }).catch(function(e){
+        msg.className='msg err';
+        msg.textContent=(e&&e.code==='quota_exceeded')?'El registro está lleno. Avisa al dueño.':'No se pudo guardar. Intenta de nuevo.';
+      }).then(function(){btn.disabled=false});
+    });
+  }
+
+  /* ---------- conexión al registro compartido ---------- */
+  var db=null;
+  function subscribe(){
+    if(!db)return;
+    if(S.unsub){S.unsub();S.unsub=null}
+    clearTimeout(S.timer);
+    S.stale=false;
+    S.timer=setTimeout(function(){S.stale=true;render()},10000);
+    var q=db.collection('lavados').where('ts','>=',periodStart(S.period)).orderBy('ts','desc').limit(MAXDOCS);
+    S.unsub=q.onSnapshot(function(snap){
+      S.entries=snap.docs.map(function(d){var x=d.data()||{};return {id:d.id,worker:x.worker,service:x.service,vehicle:x.vehicle,ts:x.ts}}).filter(function(e){return typeof e.worker==='string'&&e.worker&&typeof e.ts==='number'&&e.service&&e.vehicle});
+      S.truncated=snap.size>=MAXDOCS;
+      S.loading=false;
+      if(!snap.metadata.fromCache){clearTimeout(S.timer);S.stale=false}
+      render();
+    },function(){S.loading=false;S.stale=true;render()});
+  }
+
+  $('fecha').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  buildForm();
+  render();
+
+  var api=window.claude&&window.claude.use?window.claude:null;
+  if(!api){S.dbOff=true;S.loading=false;render();return}
+  Promise.all([api.use('db'),api.use('user')]).then(function(r){
+    db=r[0];var user=r[1];
+    if(!db){S.dbOff=true;S.loading=false;render();return}
+    S.col=db.collection('lavados');
+    var p=user?Promise.all([user.can('data.write'),user.canEdit()]).catch(function(){return [null,false]}):Promise.resolve([null,false]);
+    return p.then(function(x){S.canWrite=x[0];S.canEdit=!!x[1];subscribe();render()});
+  }).catch(function(){S.dbOff=true;S.loading=false;render()});
+})();
+</script>
+
+</body></html>
